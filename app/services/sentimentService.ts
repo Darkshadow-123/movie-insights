@@ -147,7 +147,8 @@ async function withDistributedLock(
       return preCached;
     }
   } catch (err) {
-    console.error('[redis] pre-lock cache check failed, proceeding to lock:', err);
+    console.error('[redis] pre-lock cache check failed, proceeding without distributed coordination:', err);
+    return compute();
   }
 
   let token: string | null = null;
