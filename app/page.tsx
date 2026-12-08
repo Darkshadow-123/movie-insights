@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { SearchForm } from "./components/home/SearchForm";
 import { MovieGrid } from "./components/movie/MovieGrid";
@@ -5,13 +6,63 @@ import { MovieGridSkeleton } from "./components/movie/MovieGridSkeleton";
 import { FilterBar } from "./components/home/FilterBar";
 import { Pagination } from "./components/common/Pagination";
 import { QuotaWarning } from "./components/common/QuotaWarning";
+import { JsonLd } from "./components/common/JsonLd";
 import { browseMovies, searchMoviesByTitle, getGenreList } from "./actions/discoverAction";
 import { getAnonId } from "./lib/identity";
 import { getWishlistIds } from "./lib/wishlistStore";
+import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./lib/site";
 
 type PageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
+
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const query = typeof searchParams.q === 'string' ? searchParams.q.trim() : '';
+  const genre = typeof searchParams.genre === 'string' ? searchParams.genre.trim() : '';
+  const page = typeof searchParams.page === 'string' ? parseInt(searchParams.page, 10) : 1;
+
+  if (query) {
+    return {
+      title: `Search results for "${query}"`,
+      description: `Browse movie search results for "${query}" with IMDb scores, cast, trailers, and AI sentiment insights.`,
+      alternates: { canonical: '/' },
+      robots: { index: false, follow: true },
+    };
+  }
+
+  if (genre) {
+    const genresRes = await getGenreList();
+    const genreName =
+      genresRes.status === 'success' && genresRes.data
+        ? genresRes.data.find((g) => g.id.toString() === genre)?.name
+        : null;
+    const title = genreName ? `Top ${genreName} Movies` : 'Browse Movies by Genre';
+    const description = genreName
+      ? `Explore the most popular ${genreName.toLowerCase()} movies with IMDb ratings, trailers, cast info, and AI audience sentiment analysis.`
+      : SITE_DESCRIPTION;
+    const canonical = page > 1 ? `/?genre=${genre}&page=${page}` : `/?genre=${genre}`;
+    return {
+      title: page > 1 ? `${title} — Page ${page}` : title,
+      description,
+      alternates: { canonical },
+    };
+  }
+
+  if (page > 1) {
+    return {
+      title: `Global Audience Favorites — Page ${page}`,
+      description: SITE_DESCRIPTION,
+      alternates: { canonical: `/?page=${page}` },
+    };
+  }
+
+  return {
+    title: { absolute: SITE_NAME },
+    description: SITE_DESCRIPTION,
+    alternates: { canonical: '/' },
+  };
+}
 
 export default async function Home(props: PageProps) {
   const searchParams = await props.searchParams;
@@ -21,15 +72,41 @@ export default async function Home(props: PageProps) {
   const sortBy = typeof searchParams.sort === 'string' ? searchParams.sort : 'popularity_desc';
   const page = typeof searchParams.page === 'string' ? parseInt(searchParams.page, 10) : 1;
 
-  let movies: any[] = [];
-  let status = '';
   // Fetch Genres
   const genresRes = await getGenreList();
   const genres = genresRes.status === 'success' && genresRes.data ? genresRes.data : [];
   const genreName = genre ? genres.find((g: any) => g.id.toString() === genre)?.name : null;
 
+  const websiteJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}#website`,
+        name: SITE_NAME,
+        url: SITE_URL,
+        description: SITE_DESCRIPTION,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${SITE_URL}/?q={search_term_string}`,
+          },
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}#organization`,
+        name: SITE_NAME,
+        url: SITE_URL,
+      },
+    ],
+  };
+
   return (
     <div className="home-page" style={{ justifyContent: 'flex-start', paddingTop: '40px' }}>
+      <JsonLd data={websiteJsonLd} />
       <div className="container">
         <div className="home-logo" style={{ justifyContent: 'center' }}>
           <span className="home-logo-icon">Brew</span>
@@ -122,6 +199,20 @@ async function MovieContent({ query, genre, genreName, sortBy, page }: any) {
           )}
 
           <QuotaWarning show={partialDataWarning} />
+          {movies.length > 0 && (
+            <JsonLd
+              data={{
+                '@context': 'https://schema.org',
+                '@type': 'ItemList',
+                itemListElement: movies.map((m, index) => ({
+                  '@type': 'ListItem',
+                  position: index + 1,
+                  name: m.title,
+                  url: absoluteUrl(`/movies/${m.imdbId}`),
+                })),
+              }}
+            />
+          )}
           <MovieGrid movies={movies} savedMovieIds={savedMovieIds} />
           {!query && totalPages > 1 && (
             <Pagination currentPage={page} totalPages={totalPages} />

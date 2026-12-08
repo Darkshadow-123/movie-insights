@@ -12,7 +12,7 @@ export function TrailerComments({ comments, totalCount }: TrailerCommentsProps) 
   return (
     <div className="comments-section">
       <div className="comments-header">
-        <h3 className="section-title">YouTube Comments</h3>
+        <h2 className="section-title">YouTube Comments</h2>
         <span className="comments-count">{totalCount} comments</span>
       </div>
       <div className="comments-list">

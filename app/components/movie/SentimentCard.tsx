@@ -33,10 +33,10 @@ export function SentimentCard({ sentiment, isFallback }: SentimentCardProps) {
   return (
     <div className="sentiment-card">
       <div className="sentiment-header">
-        <h3 className="section-title">
+        <h2 className="section-title">
           AI Sentiment Analysis
           {isFallback && <span className="fallback-badge"> (Fallback)</span>}
-        </h3>
+        </h2>
         {!loading && (
           <span className={`sentiment-badge ${sentiment.classification}`}>
             {sentiment.classification === 'positive' && 'Positive'}

@@ -1,13 +1,19 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { MovieGrid } from "../components/movie/MovieGrid";
 import { MovieGridSkeleton } from "../components/movie/MovieGridSkeleton";
 import { getWishlistMovies } from "../actions/wishlistAction";
 import { QuotaWarning } from "../components/common/QuotaWarning";
 
-import { BackButton } from "../components/common/BackButton";
+export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'My Wishlist | Brew AI Movie Insights',
+export const metadata: Metadata = {
+  title: 'My Wishlist',
+  description: 'Your personal saved movies watchlist on Brew AI Movie Insights.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default async function WishlistPage() {
@@ -19,7 +25,6 @@ export default async function WishlistPage() {
   return (
     <div className="wishlist-page">
       <div className="container">
-        <BackButton />
         <div style={{ marginBottom: '32px' }}>
           <h1 className="section-title" style={{ fontSize: '32px', marginBottom: '8px' }}>
             My Wishlist

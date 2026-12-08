@@ -2,9 +2,10 @@
 
 interface TrailerPlayerProps {
   trailerId: string;
+  title?: string;
 }
 
-export function TrailerPlayer({ trailerId }: TrailerPlayerProps) {
+export function TrailerPlayer({ trailerId, title }: TrailerPlayerProps) {
   // Guard clause: don't render if no trailer ID provided
   if (!trailerId) return null;
 
@@ -23,9 +24,10 @@ export function TrailerPlayer({ trailerId }: TrailerPlayerProps) {
         height="100%"
         src={embedUrl}
         frameBorder="0"
+        loading="lazy"
         allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
-        title="Movie Trailer"
+        title={title ? `${title} Official Trailer` : "Movie Trailer"}
       />
     </div>
   );

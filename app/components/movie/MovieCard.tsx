@@ -36,7 +36,7 @@ export function MovieCard({ movie, isSaved = false, removeOnToggle = false }: Mo
   }
 
   return (
-    <Link href={detailUrl} className="movie-card glass-card" style={{ position: 'relative' }}>
+    <article className="movie-card glass-card" style={{ position: 'relative' }}>
       <WishlistToggle 
         movie={movie} 
         isSaved={isSaved} 
@@ -47,7 +47,7 @@ export function MovieCard({ movie, isSaved = false, removeOnToggle = false }: Mo
       <div className="movie-card-poster">
         <ImageWithFallback 
           src={movie.poster || ''} 
-          alt={`${movie.title} poster`} 
+          alt={`${movie.title}${movie.year ? ` (${movie.year})` : ''} poster`} 
           loading="lazy" 
           fallback={
             <div className="poster-placeholder">
@@ -58,7 +58,11 @@ export function MovieCard({ movie, isSaved = false, removeOnToggle = false }: Mo
       </div>
       <div className="movie-card-info" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
         <div className="movie-card-header">
-          <h3 className="movie-card-title" title={movie.title}>{movie.title}</h3>
+          <h3 className="movie-card-title" title={movie.title}>
+            <Link href={detailUrl} className="movie-card-link">
+              {movie.title}
+            </Link>
+          </h3>
           {movie.runtime && (
             <span className="movie-card-runtime">
               {movie.runtime}
@@ -82,6 +86,6 @@ export function MovieCard({ movie, isSaved = false, removeOnToggle = false }: Mo
           )}
         </div>
       </div>
-    </Link>
+    </article>
   );
 }

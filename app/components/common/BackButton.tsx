@@ -1,28 +1,29 @@
 "use client";
 
 import { useRouter } from 'next/navigation';
+import styles from './BackButton.module.css';
 
-export function BackButton() {
+interface BackButtonProps {
+  className?: string;
+}
+
+export function BackButton({ className }: BackButtonProps) {
   const router = useRouter();
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push('/');
+    }
+  };
+
   return (
-    <button 
-      onClick={() => router.back()} 
-      style={{
-        background: 'transparent',
-        border: 'none',
-        color: 'var(--text-secondary)',
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        fontSize: '14px',
-        fontWeight: 500,
-        padding: '0 0 24px 0',
-        transition: 'color 0.2s ease'
-      }}
-      onMouseOver={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-      onMouseOut={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
+    <button
+      type="button"
+      onClick={handleBack}
+      aria-label="Go back"
+      className={className ? `${styles.backButton} ${className}` : styles.backButton}
     >
       ← Back
     </button>

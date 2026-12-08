@@ -195,6 +195,26 @@ async function withDistributedLock(
   return compute();
 }
 
+export async function peekCachedSentiment(
+  title: string,
+  rating: string
+): Promise<SentimentData | null> {
+  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+    return null;
+  }
+
+  const key = `${title}::${rating}`;
+  const resultKey = `result:sentiment:${key}`;
+
+  try {
+    const { redis } = await import('../lib/redis');
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 600));
+    return await Promise.race([redis.get<SentimentData>(resultKey), timeout]);
+  } catch {
+    return null;
+  }
+}
+
 export function analyzeCombined(
   title: string,
   plot: string,

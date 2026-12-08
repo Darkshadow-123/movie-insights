@@ -1,0 +1,30 @@
+.backButton {
+  font-family: inherit;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.backButton:hover {
+  color: var(--shiny-cta-fg);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 600px) {
+  .backButton {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+}
+

@@ -2,17 +2,15 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useActionState } from 'react';
 import { usePathname } from 'next/navigation';
-import { searchMovie } from '@/app/actions/searchAction';
+import { BackButton } from '@/app/components/common/BackButton';
+import { MovieSearchBox } from '@/app/components/common/MovieSearchBox';
 import styles from "./Navbar.module.css";
 
 export function Navbar() {
   const [visible, setVisible] = useState(true);
   const lastScrollY = useRef(0);
   const pathname = usePathname();
-
-  const [state, formAction, isPending] = useActionState(searchMovie, null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -31,35 +29,28 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
-    if (state?.error) {
-      alert(state.error);
-    }
-  }, [state]);
+  const isSubPage = Boolean(pathname && pathname !== '/');
 
   return (
     <nav className={`${styles.navbar} ${visible ? styles.visible : styles.hidden}`}>
       <div className={styles.container}>
-        <Link href="/" className={styles.logo}>
-          <span className={styles.logoIcon}>Brew</span>
-          <span className={styles.logoText}>AI Movie Insights</span>
-        </Link>
+        <div className={styles.leftGroup}>
+          {isSubPage && <BackButton />}
+          <Link href="/" className={styles.logo}>
+            <span className={styles.logoIcon}>Brew</span>
+            <span className={styles.logoText}>AI Movie Insights</span>
+          </Link>
+        </div>
 
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flex: 1, justifyContent: 'flex-end' }}>
-          {pathname !== '/' && (
-            <form action={formAction} className={styles.searchForm}>
-              <input
-                type="text"
-                name="searchQuery"
-                className={styles.searchInput}
-                placeholder="Enter IMDb ID (e.g., tt0133093)"
-                disabled={isPending}
-                required
-              />
-              <button type="submit" className={styles.searchBtn} disabled={isPending}>
-                {isPending ? "Searching..." : "Search"}
-              </button>
-            </form>
+        <div className={styles.rightGroup}>
+          {isSubPage && (
+            <MovieSearchBox
+              containerClassName={styles.searchContainer}
+              formClassName={styles.searchForm}
+              inputClassName={styles.searchInput}
+              buttonClassName={styles.searchBtn}
+              resetToken={`${pathname}:${visible}`}
+            />
           )}
           <Link href="/wishlist" className={styles.searchBtn} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'nowrap' }}>
             My wishlist
