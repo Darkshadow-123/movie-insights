@@ -3,6 +3,9 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Brew - AI Movie Insights',
   description: 'Enter a movie title to get detailed insights, cast info, and AI-powered sentiment analysis',
+  verification: {
+    google: 'TxPxUT07BsN5Rc0z4WIlusJFZpmSFZU0Nphy7WHorwM',
+  },
 };
 
 import { Navbar } from './components/layout/Navbar';
