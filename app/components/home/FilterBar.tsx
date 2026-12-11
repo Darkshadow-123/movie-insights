@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { Genre } from '@/app/types';
+import { parseSortParam } from '@/app/lib/queryParams';
 import { CustomSelect } from '../common/CustomSelect';
 
 interface FilterBarProps {
@@ -14,7 +15,7 @@ export function FilterBar({ genres }: FilterBarProps) {
   const searchParams = useSearchParams();
 
   const currentGenre = searchParams.get('genre') || '';
-  const currentSort = searchParams.get('sort') || 'popularity_desc';
+  const currentSort = parseSortParam(searchParams.get('sort'));
   const currentQuery = searchParams.get('q') || '';
 
   const createQueryString = useCallback(

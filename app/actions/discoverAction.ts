@@ -8,6 +8,7 @@ import {
   WatchmodeApiError
 } from '../lib/watchmodeClient';
 import { getPosterUrl, getMovieBasicData } from '../lib/omdbClient';
+import { parsePageParam, parseSortParam } from '../lib/queryParams';
 import {
   MovieSummary,
   Genre,
@@ -41,7 +42,12 @@ export async function browseMovies(filters: {
   limit?: number;
 }): Promise<DiscoverResult<MovieSummary[]>> {
   try {
-    const res = await listTitles(filters);
+    const safeFilters = {
+      ...filters,
+      sortBy: parseSortParam(filters.sortBy),
+      page: parsePageParam(filters.page),
+    };
+    const res = await listTitles(safeFilters);
     
     // Safely map to MovieSummary, filtering out titles without an IMDb ID
     const titles = res.titles || [];
@@ -87,6 +93,7 @@ export async function browseMovies(filters: {
 
 export async function searchMoviesByTitle(query: string, sortBy: string = 'popularity_desc'): Promise<DiscoverResult<MovieSummary[]>> {
   try {
+    const safeSortBy = parseSortParam(sortBy);
     const res = await searchTitles(query);
     
     const results = res.title_results || [];
@@ -123,11 +130,11 @@ export async function searchMoviesByTitle(query: string, sortBy: string = 'popul
     );
     
     // Sort logic
-    if (sortBy === 'release_date_desc') {
+    if (safeSortBy === 'release_date_desc') {
       enriched.sort((a, b) => (parseInt(b.year as any) || 0) - (parseInt(a.year as any) || 0));
-    } else if (sortBy === 'release_date_asc') {
+    } else if (safeSortBy === 'release_date_asc') {
       enriched.sort((a, b) => (parseInt(a.year as any) || 9999) - (parseInt(b.year as any) || 9999));
-    } else if (sortBy === 'popularity_asc') {
+    } else if (safeSortBy === 'popularity_asc') {
       enriched.sort((a, b) => ((a as any)._votes || 0) - ((b as any)._votes || 0));
     } else {
       // Default to popularity_desc

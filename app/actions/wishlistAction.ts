@@ -7,14 +7,32 @@ import { getMovieBasicData } from '../lib/omdbClient';
 import { MovieSummary } from '../types';
 
 export async function toggleWishlist(movie: MovieSummary, isCurrentlySaved: boolean): Promise<void> {
-  const anonId = await getOrCreateAnonId();
-  
-  if (isCurrentlySaved) {
-    await removeFromWishlist(anonId, movie.imdbId);
-  } else {
-    await addToWishlist(anonId, movie);
+  if (!movie || !/^tt\d{7,8}$/.test(movie.imdbId)) {
+    throw new Error('Invalid movie');
   }
-  
+
+  const safeMovie: MovieSummary = {
+    imdbId: movie.imdbId,
+    watchmodeId: Number.isFinite(movie.watchmodeId) ? movie.watchmodeId : 0,
+    title:
+      typeof movie.title === 'string' && movie.title.trim()
+        ? movie.title.trim().slice(0, 200)
+        : 'Unknown',
+    year: movie.year != null ? String(movie.year).slice(0, 20) : null,
+    type:
+      typeof movie.type === 'string' && movie.type.trim()
+        ? movie.type.trim().slice(0, 40)
+        : 'movie',
+  };
+
+  const anonId = await getOrCreateAnonId();
+
+  if (isCurrentlySaved) {
+    await removeFromWishlist(anonId, safeMovie.imdbId);
+  } else {
+    await addToWishlist(anonId, safeMovie);
+  }
+
   // Revalidate the wishlist path so UI updates automatically for server components
   revalidatePath('/wishlist');
 }

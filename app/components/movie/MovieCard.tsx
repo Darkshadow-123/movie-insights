@@ -18,37 +18,38 @@ export function MovieCard({ movie, isSaved = false, removeOnToggle = false }: Mo
   // We use IMDb ID for routing as detailed in the prompt
   const detailUrl = `/movies/${movie.imdbId}`;
 
-  const renderStars = (rating: number) => {  
-    const full = Math.floor(rating / 2);  
-    const half = rating % 2 >= 1;  
-    const empty = Math.max(0, 5 - full - (half ? 1 : 0));  
-    return (  
-      <>  
-        {"★".repeat(full)}  
-        {half && "½"}  
-        {"☆".repeat(empty)}  
-      </>  
-    );  
+  const renderStars = (rating: number) => {
+    const full = Math.floor(rating / 2);
+    const half = rating % 2 >= 1;
+    const empty = Math.max(0, 5 - full - (half ? 1 : 0));
+    return (
+      <>
+        {"★".repeat(full)}
+        {half && "½"}
+        {"☆".repeat(empty)}
+      </>
+    );
   };
 
-  if (hidden) {
-    return null;
-  }
-
   return (
-    <article className="movie-card glass-card" style={{ position: 'relative' }}>
-      <WishlistToggle 
-        movie={movie} 
-        isSaved={isSaved} 
+    <article
+      className="movie-card glass-card"
+      style={hidden ? { position: 'relative', display: 'none' } : { position: 'relative' }}
+      aria-hidden={hidden || undefined}
+    >
+      <WishlistToggle
+        movie={movie}
+        isSaved={isSaved}
         removeOnToggle={removeOnToggle}
         onHidden={() => setHidden(true)}
+        onRestore={() => setHidden(false)}
       />
 
       <div className="movie-card-poster">
-        <ImageWithFallback 
-          src={movie.poster || ''} 
-          alt={`${movie.title}${movie.year ? ` (${movie.year})` : ''} poster`} 
-          loading="lazy" 
+        <ImageWithFallback
+          src={movie.poster || ''}
+          alt={`${movie.title}${movie.year ? ` (${movie.year})` : ''} poster`}
+          loading="lazy"
           fallback={
             <div className="poster-placeholder">
               🎬
@@ -69,7 +70,7 @@ export function MovieCard({ movie, isSaved = false, removeOnToggle = false }: Mo
             </span>
           )}
         </div>
-        
+
         <div className="movie-card-meta-row" style={{ marginTop: 'auto', paddingTop: '12px', justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <span className="movie-card-year">
             {movie.year || 'Unknown Year'}

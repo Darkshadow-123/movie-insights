@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MovieSummary } from '@/app/types';
 import { toggleWishlist } from '@/app/actions/wishlistAction';
 
@@ -10,6 +10,7 @@ interface WishlistToggleProps {
   removeOnToggle?: boolean;
   className?: string;
   onHidden?: () => void;
+  onRestore?: () => void;
 }
 
 export function WishlistToggle({ 
@@ -17,13 +18,18 @@ export function WishlistToggle({
   isSaved = false, 
   removeOnToggle = false,
   className = '',
-  onHidden
+  onHidden,
+  onRestore,
 }: WishlistToggleProps) {
   const [optimisticSaved, setOptimisticSaved] = useState(isSaved);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
-  const handleToggle = async (e: React.MouseEvent) => {
+  useEffect(() => {
+    setOptimisticSaved(isSaved);
+  }, [isSaved]);
+
+  const handleToggle = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault(); // Prevent navigating if wrapped in a link
     e.stopPropagation();
 
@@ -44,8 +50,11 @@ export function WishlistToggle({
       await toggleWishlist(movie, currentlySaved);
     } catch (error) {
       console.error('Failed to toggle wishlist:', error);
-      // Revert optimistic update
+      // Revert optimistic update and restore card visibility if hidden
       setOptimisticSaved(currentlySaved);
+      if (removeOnToggle && currentlySaved) {
+        onRestore?.();
+      }
       setErrorMsg("Error");
     } finally {
       setIsPending(false);
@@ -54,12 +63,11 @@ export function WishlistToggle({
 
   return (
     <div className={`wishlist-toggle-wrapper ${className}`}>
-      <div 
-        role="button"
-        tabIndex={0}
+      <button 
+        type="button"
         onClick={handleToggle}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleToggle(e as any); }}
         className="wishlist-toggle-icon"
+        aria-pressed={optimisticSaved}
         aria-label={optimisticSaved ? "Remove from wishlist" : "Add to wishlist"}
         title={optimisticSaved ? "Remove from wishlist" : "Add to wishlist"}
       >
@@ -97,7 +105,7 @@ export function WishlistToggle({
             </>
           )}
         </svg>
-      </div>
+      </button>
 
       {errorMsg && (
         <div className="wishlist-error-tooltip">

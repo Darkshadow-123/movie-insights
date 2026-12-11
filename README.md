@@ -23,9 +23,11 @@ A Next.js full-stack web application that allows users to discover movies, brows
 - **APIs & Caching**: Upstash Redis (caching and distributed locks), Next.js `unstable_cache`
 
 ### Database Schema (Redis)
-We use a lightweight, NoSQL approach in Upstash Redis for persistent wishlists, avoiding the cold-start overhead of relational databases:
-- `user:{anonId}:wishlist` (**ZSET**): Stores the chronological ordering of saved movies. The score is the Unix timestamp, and the member is the `imdbId`.
-- `movie:{imdbId}` (**HASH**): Stores the denormalized movie metadata payload (title, poster, year, rating). This serves as a global cache shared across all users to minimize external API roundtrips.
+We use a lightweight, NoSQL approach in Upstash Redis for persistent wishlists and cross-instance caching, avoiding the cold-start overhead of relational databases:
+- `wishlist:{anonId}` (**ZSET**): Stores the chronological ordering of saved movies for an anonymous user (capped at 500 items). The score is the Unix timestamp, and the member is the `imdbId`.
+- `wishlist:{anonId}:meta` (**HASH**): Per-user hash mapping `imdbId` → JSON metadata (`{ title, year, type }`) so `/wishlist` renders saved items in a single `HMGET` round-trip while live posters, ratings, and runtimes are enriched via cached OMDb lookups.
+- `result:sentiment:{title}::{rating}` (**STRING / JSON**, 7-day TTL) & `lock:sentiment:{title}::{rating}` (**STRING**, 20s TTL): Shared persistent Gemini sentiment cache and atomic distributed lock preventing cache stampedes across serverless invocations.
+- `sitemap:movies` (**ZSET**): Tracks discovered/visited `imdbId` entries (capped at 5,000) so `sitemap.xml` grows automatically.
 
 ### Four-Source Data Architecture
 This application abstracts movie data through a bespoke backend orchestration layer integrating four independent external services:
@@ -76,8 +78,8 @@ For the **Wishlist**, rather than introducing the friction of a full authenticat
 ## Important Technical Decisions
 
 - **URL-Driven State**: All browse state (`genre`, `sort`, `page`, `q`) is driven entirely by URL search parameters instead of React state. This fulfills the requirement to navigate between detail views and the grid without losing context, and allows users to bookmark specific queries.
-- **Server Actions over API Routes**: The application relies entirely on Next.js Server Actions (`app/actions/*.ts`) rather than traditional REST `app/api` routes. This removes the need for client-side data fetching libraries and significantly speeds up rendering.
-- **Debounced Autocomplete**: Search inputs are wrapped in a custom `useDebouncedValue` hook (~300ms) to prevent rate-limiting the Watchmode API while a user is actively typing.
+- **Server Actions over a Separate REST API**: The application uses Next.js Server Actions (`app/actions/*.ts`) as its typed Node.js RPC/BFF layer rather than standalone `/api/*` REST routes. All external API orchestration (Watchmode, OMDb, YouTube, RapidAPI, Gemini) and Upstash Redis mutations still execute strictly on the Node.js server runtime with `httpOnly` cookie access, input validation, and zero exposed API keys—while avoiding client fetch boilerplate and maintaining end-to-end TypeScript types. If a separate mobile or third-party client is later required, the `app/lib/*` and `app/services/*` modules can be exposed behind REST Route Handlers without rewriting business logic.
+- **Debounced Autocomplete**: Search inputs are wrapped in a custom `useDebouncedValue` hook (`600ms`) to prevent rate-limiting the Watchmode API while a user is actively typing.
 - **Anonymous Cookie Identity**: Instead of implementing full authentication (e.g., NextAuth/Auth.js) for the wishlist, the app uses a lazy-initialized UUID stored in an `httpOnly`, 1-year expiry cookie. This removes login friction, aligning with a public discovery tool, though it limits cross-device sync.
 - **Redis Sorted Sets for Wishlist**: The wishlist avoids relational databases in favor of Upstash Redis `ZSET` (for ordering) and `HASH` (for metadata payloads). This sidesteps the Vercel ephemeral-filesystem constraints (which breaks SQLite in production) and avoids the heavy provisioning overhead of a Postgres instance for a simple feature.
 
@@ -87,6 +89,7 @@ For the **Wishlist**, rather than introducing the friction of a full authenticat
 - **API Quotas**: Assumes free-tier API quotas are sufficient for evaluation and testing.
 
 ## Known Limitations
+- **Title Search Is Not Paginated**: Watchmode's `/v1/search/` endpoint does not support a `page` parameter and returns a single result set, so pagination controls are intentionally hidden when searching by title (`?q=`).
 - **Wishlist Sync**: Because the wishlist relies on anonymous `httpOnly` cookies, it cannot be synced across different devices or browsers, and will be lost if the user completely clears their browser data.
 - **Watchmode Images**: Watchmode's standard `list-titles` endpoint does not return poster URLs on the free tier. I worked around this by mapping the returned `imdb_id` back through the OMDb API, which creates a slight dependency chain but avoids missing images.
 

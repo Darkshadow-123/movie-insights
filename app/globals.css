@@ -71,6 +71,10 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
   cursor: pointer;
   transition: all 0.2s ease;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));

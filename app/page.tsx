@@ -10,6 +10,7 @@ import { JsonLd } from "./components/common/JsonLd";
 import { browseMovies, searchMoviesByTitle, getGenreList } from "./actions/discoverAction";
 import { getAnonId } from "./lib/identity";
 import { getWishlistIds } from "./lib/wishlistStore";
+import { parsePageParam, parseSortParam } from "./lib/queryParams";
 import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./lib/site";
 
 type PageProps = {
@@ -19,8 +20,11 @@ type PageProps = {
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const searchParams = await props.searchParams;
   const query = typeof searchParams.q === 'string' ? searchParams.q.trim() : '';
-  const genre = typeof searchParams.genre === 'string' ? searchParams.genre.trim() : '';
-  const page = typeof searchParams.page === 'string' ? parseInt(searchParams.page, 10) : 1;
+  const genre =
+    typeof searchParams.genre === 'string' && /^\d+$/.test(searchParams.genre.trim())
+      ? searchParams.genre.trim()
+      : '';
+  const page = parsePageParam(searchParams.page);
 
   if (query) {
     return {
@@ -68,9 +72,12 @@ export default async function Home(props: PageProps) {
   const searchParams = await props.searchParams;
 
   const query = typeof searchParams.q === 'string' ? searchParams.q : '';
-  const genre = typeof searchParams.genre === 'string' ? searchParams.genre : '';
-  const sortBy = typeof searchParams.sort === 'string' ? searchParams.sort : 'popularity_desc';
-  const page = typeof searchParams.page === 'string' ? parseInt(searchParams.page, 10) : 1;
+  const genre =
+    typeof searchParams.genre === 'string' && /^\d+$/.test(searchParams.genre.trim())
+      ? searchParams.genre.trim()
+      : '';
+  const sortBy = parseSortParam(searchParams.sort);
+  const page = parsePageParam(searchParams.page);
 
   // Fetch Genres
   const genresRes = await getGenreList();

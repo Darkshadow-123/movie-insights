@@ -1,14 +1,39 @@
 import { redis } from './redis';
 import { MovieSummary } from '../types';
 
+export const MAX_WISHLIST_SIZE = 500;
+
 export async function addToWishlist(anonId: string, movie: MovieSummary): Promise<void> {
+  if (!/^tt\d{7,8}$/.test(movie.imdbId)) {
+    throw new Error('Invalid movie');
+  }
+
+  const safeTitle =
+    typeof movie.title === 'string' && movie.title.trim()
+      ? movie.title.trim().slice(0, 200)
+      : 'Unknown';
+  const safeYear = movie.year != null ? String(movie.year).slice(0, 20) : null;
+  const safeType =
+    typeof movie.type === 'string' && movie.type.trim()
+      ? movie.type.trim().slice(0, 40)
+      : 'movie';
+
   try {
+    const [existingScore, currentCount] = await Promise.all([
+      redis.zscore(`wishlist:${anonId}`, movie.imdbId),
+      redis.zcard(`wishlist:${anonId}`),
+    ]);
+
+    if (existingScore === null && currentCount >= MAX_WISHLIST_SIZE) {
+      throw new Error('Wishlist is full');
+    }
+
     await Promise.all([
       redis.zadd(`wishlist:${anonId}`, { score: Date.now(), member: movie.imdbId }),
       redis.hset(`wishlist:${anonId}:meta`, { [movie.imdbId]: JSON.stringify({ 
-        title: movie.title, 
-        year: movie.year, 
-        type: movie.type 
+        title: safeTitle, 
+        year: safeYear, 
+        type: safeType 
       }) }),
     ]);
   } catch (error) {
