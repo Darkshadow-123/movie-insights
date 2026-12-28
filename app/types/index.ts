@@ -181,6 +181,7 @@ export type YouTubeStatus =
 
 export interface YouTubeResult {
   trailerId: string | null;
+  trailerPublishedAt?: string | null;
   comments: TrailerComments;
   status: YouTubeStatus;
   statusMessage?: string;

@@ -82,6 +82,7 @@ describe('SEO & AEO helpers', () => {
       movie,
       imdbId: 'tt0133093',
       trailerId: 'vKQi3bBA1y8',
+      trailerPublishedAt: '2013-02-28T18:10:00Z',
       sentiment,
     });
 
@@ -95,6 +96,16 @@ describe('SEO & AEO helpers', () => {
     expect(movieSchema.aggregateRating.ratingCount).toBe(2100000);
     expect(movieSchema.review['@type']).toBe('Review');
     expect(movieSchema.trailer.embedUrl).toBe('https://www.youtube.com/embed/vKQi3bBA1y8');
+    expect(movieSchema.trailer.uploadDate).toBe('2013-02-28T18:10:00Z');
+
+    const fallbackDateJsonLd = buildMovieJsonLd({
+      movie,
+      imdbId: 'tt0133093',
+      trailerId: 'vKQi3bBA1y8',
+      sentiment,
+    });
+    const fallbackMovieSchema = fallbackDateJsonLd['@graph'][0] as Record<string, any>;
+    expect(fallbackMovieSchema.trailer.uploadDate).toBe('1999-03-31T00:00:00Z');
 
     const faqSchema = jsonLd['@graph'][2] as Record<string, any>;
     expect(faqSchema['@type']).toBe('FAQPage');

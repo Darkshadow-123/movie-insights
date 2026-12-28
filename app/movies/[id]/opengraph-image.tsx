@@ -19,39 +19,29 @@ async function fetchPosterDataUri(url: string): Promise<string | null> {
     clearTimeout(timeoutId);
 
     if (!res.ok) return null;
-    const mime = res.headers.get('content-type') || '';
-    if (!mime.startsWith('image/jpeg') && !mime.startsWith('image/png')) {
+    const rawMime = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (rawMime !== 'image/jpeg' && rawMime !== 'image/png') {
       return null;
     }
     const buffer = await res.arrayBuffer();
+    if (buffer.byteLength === 0 || buffer.byteLength > 2 * 1024 * 1024) {
+      return null;
+    }
     const base64 = Buffer.from(buffer).toString('base64');
-    return `data:${mime};base64,${base64}`;
+    return `data:${rawMime};base64,${base64}`;
   } catch {
     return null;
   }
 }
 
-export default async function MovieOpenGraphImage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
+function renderCard(params: {
+  heading: string;
+  rating: string;
+  runtime: string;
+  genres: string[];
+  posterDataUri: string | null;
 }) {
-  const { id: imdbId } = await params;
-
-  const movie = /^tt\d{7,8}$/.test(imdbId) ? await getMovieById(imdbId) : null;
-  const isValid = Boolean(movie && movie.Response !== 'False');
-
-  const title = isValid && movie?.Title ? movie.Title : 'Movie Insights';
-  const year = isValid && movie?.Year && movie.Year !== 'N/A' ? movie.Year : '';
-  const rating =
-    isValid && movie?.imdbRating && movie.imdbRating !== 'N/A'
-      ? `${movie.imdbRating}/10 IMDb`
-      : '';
-  const runtime =
-    isValid && movie?.Runtime && movie.Runtime !== 'N/A' ? movie.Runtime : '';
-  const genres = isValid ? splitCsvList(movie?.Genre).slice(0, 3) : [];
-  const posterDataUri =
-    isValid && movie?.Poster ? await fetchPosterDataUri(movie.Poster) : null;
+  const { heading, rating, runtime, genres, posterDataUri } = params;
 
   return new ImageResponse(
     (
@@ -70,7 +60,7 @@ export default async function MovieOpenGraphImage({
         {posterDataUri && (
           <img
             src={posterDataUri}
-            alt={title}
+            alt={heading}
             width={320}
             height={480}
             style={{
@@ -112,15 +102,16 @@ export default async function MovieOpenGraphImage({
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <div style={{ fontSize: '54px', fontWeight: 700, lineHeight: 1.1 }}>
-              {title}
-              {year ? ` (${year})` : ''}
+              {heading}
             </div>
 
-            <div style={{ display: 'flex', gap: '18px', fontSize: '24px', color: '#cccccc' }}>
-              {rating && <span>★ {rating}</span>}
-              {rating && runtime && <span>•</span>}
-              {runtime && <span>{runtime}</span>}
-            </div>
+            {(rating || runtime) && (
+              <div style={{ display: 'flex', gap: '18px', fontSize: '24px', color: '#cccccc' }}>
+                {rating && <span>{`IMDb ${rating}`}</span>}
+                {rating && runtime && <span>•</span>}
+                {runtime && <span>{runtime}</span>}
+              </div>
+            )}
 
             {genres.length > 0 && (
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
@@ -153,3 +144,53 @@ export default async function MovieOpenGraphImage({
   );
 }
 
+export default async function MovieOpenGraphImage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id: imdbId } = await params;
+
+  const movie = /^tt\d{7,8}$/.test(imdbId) ? await getMovieById(imdbId) : null;
+  const isValid = Boolean(movie && movie.Response !== 'False');
+
+  const title = isValid && movie?.Title ? movie.Title : 'Movie Insights';
+  const year = isValid && movie?.Year && movie.Year !== 'N/A' ? movie.Year : '';
+  const heading = `${title}${year ? ` (${year})` : ''}`;
+  const rating =
+    isValid && movie?.imdbRating && movie.imdbRating !== 'N/A'
+      ? `${movie.imdbRating}/10`
+      : '';
+  const runtime =
+    isValid && movie?.Runtime && movie.Runtime !== 'N/A' ? movie.Runtime : '';
+  const genres = isValid ? splitCsvList(movie?.Genre).slice(0, 3) : [];
+  const posterDataUri =
+    isValid && movie?.Poster ? await fetchPosterDataUri(movie.Poster) : null;
+
+  try {
+    const img = renderCard({ heading, rating, runtime, genres, posterDataUri });
+    const bytes = await img.arrayBuffer();
+    return new Response(bytes, {
+      headers: {
+        'Content-Type': 'image/png',
+        'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
+      },
+    });
+  } catch {
+    // Retry without remote poster in case Satori fails to decode an unusual JPEG/PNG
+    const fallbackImg = renderCard({
+      heading,
+      rating,
+      runtime,
+      genres,
+      posterDataUri: null,
+    });
+    const bytes = await fallbackImg.arrayBuffer();
+    return new Response(bytes, {
+      headers: {
+        'Content-Type': 'image/png',
+        'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
+      },
+    });
+  }
+}

@@ -78,14 +78,35 @@ export function buildMovieFaqs(
   return faqs;
 }
 
+function resolveVideoUploadDate(
+  trailerPublishedAt: string | null | undefined,
+  datePublished: string | undefined
+): string | undefined {
+  if (trailerPublishedAt) {
+    const trimmed = trailerPublishedAt.trim();
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(trimmed)) {
+      return trimmed;
+    }
+    const parsed = new Date(trimmed);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString();
+    }
+  }
+  if (datePublished && /^\d{4}-\d{2}-\d{2}$/.test(datePublished)) {
+    return `${datePublished}T00:00:00Z`;
+  }
+  return undefined;
+}
+
 export function buildMovieJsonLd(params: {
   movie: MovieData;
   imdbId: string;
   castData?: CastData | null;
   trailerId?: string | null;
+  trailerPublishedAt?: string | null;
   sentiment?: SentimentData | null;
 }) {
-  const { movie, imdbId, castData, trailerId, sentiment } = params;
+  const { movie, imdbId, castData, trailerId, trailerPublishedAt, sentiment } = params;
   const pageUrl = absoluteUrl(`/movies/${imdbId}`);
   const title = movie.Title || imdbId;
   const genres = splitCsvList(movie.Genre);
@@ -156,13 +177,14 @@ export function buildMovieJsonLd(params: {
   }
 
   if (trailerId) {
+    const uploadDate = resolveVideoUploadDate(trailerPublishedAt, datePublished);
     movieEntity.trailer = {
       '@type': 'VideoObject',
       name: `${title} Official Trailer`,
       description: `Official trailer for ${title}${movie.Year ? ` (${movie.Year})` : ''}.`,
       thumbnailUrl: `https://i.ytimg.com/vi/${trailerId}/hqdefault.jpg`,
       embedUrl: `https://www.youtube.com/embed/${trailerId}`,
-      ...(datePublished ? { uploadDate: datePublished } : {}),
+      ...(uploadDate ? { uploadDate } : {}),
     };
   }
 

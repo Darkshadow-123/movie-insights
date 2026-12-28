@@ -58,14 +58,6 @@ export function MovieDetailsClient({
 
   const genres = movie.Genre ? movie.Genre.split(", ").slice(0, 4) : [];
   const faqs = buildMovieFaqs(movie, sentiment);
-  const keyFacts = [
-    { label: 'Director', value: movie.Director },
-    { label: 'Starring', value: movie.Actors },
-    { label: 'Released', value: movie.Released },
-    { label: 'Rated', value: movie.Rated },
-    { label: 'Runtime', value: movie.Runtime },
-    { label: 'Language', value: movie.Language },
-  ].filter((fact) => fact.value && fact.value !== 'N/A');
 
   return (
     <article className="movie-info-section">
@@ -134,16 +126,9 @@ export function MovieDetailsClient({
 
           <p className="movie-plot">{movie.Plot}</p>
 
-          {keyFacts.length > 0 && (
-            <dl className="movie-facts-grid" aria-label="Movie key facts">
-              {keyFacts.map((fact) => (
-                <div key={fact.label} className="movie-fact-item">
-                  <dt className="movie-fact-label">{fact.label}</dt>
-                  <dd className="movie-fact-value">{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          <p className="movie-language">
+            Language: {movie.Language || "N/A"}
+          </p>
         </div>
 
         <Tabs

@@ -108,6 +108,10 @@ export async function getTrailerWithComments(title: string, year: string): Promi
     }
 
     const trailerId = searchData.items[0].id.videoId;
+    const trailerPublishedAt =
+      searchData.items[0].snippet?.publishedAt ||
+      searchData.items[0].snippet?.publishTime ||
+      null;
 
     const commentsUrl = `${baseUrl}/commentThreads?part=snippet&videoId=${trailerId}&maxResults=${COMMENT_MAX_RESULTS}&textFormat=plainText&order=relevance&key=${apiKey}`;
     const commentsStart = Date.now();
@@ -117,6 +121,7 @@ export async function getTrailerWithComments(title: string, year: string): Promi
     if (!commentsResponse.ok) {
       return {
         trailerId,
+        trailerPublishedAt,
         comments: { videoId: trailerId, comments: [], totalCount: 0, error: `HTTP error: ${commentsResponse.status}` },
         status: 'comments_disabled',
         statusMessage: commentsResponse.status === 403 ? 'YouTube API quota exceeded or comments disabled' : `YouTube API error: ${commentsResponse.status}`
@@ -128,6 +133,7 @@ export async function getTrailerWithComments(title: string, year: string): Promi
     if ('error' in commentsData) {
       return {
         trailerId,
+        trailerPublishedAt,
         comments: { videoId: trailerId, comments: [], totalCount: 0, error: commentsData.error.message },
         status: commentsData.error.code === 403 || commentsData.error.code === 429 ? 'quota_exceeded' : 'comments_disabled',
         statusMessage: 'YouTube API quota exceeded or comments disabled'
@@ -137,6 +143,7 @@ export async function getTrailerWithComments(title: string, year: string): Promi
     if (!commentsData.items || commentsData.items.length === 0) {
       return {
         trailerId,
+        trailerPublishedAt,
         comments: { videoId: trailerId, comments: [], totalCount: 0 },
         status: 'success',
         statusMessage: 'No comments available'
@@ -154,6 +161,7 @@ export async function getTrailerWithComments(title: string, year: string): Promi
 
     return {
       trailerId,
+      trailerPublishedAt,
       comments: {
         videoId: trailerId,
         comments: filteredComments,

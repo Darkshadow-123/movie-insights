@@ -187,6 +187,7 @@ export default async function MoviePage({
     imdbId,
     castData: initialCast,
     trailerId: youtubeResult.trailerId,
+    trailerPublishedAt: youtubeResult.trailerPublishedAt,
     sentiment: initialSentiment,
   });
 
