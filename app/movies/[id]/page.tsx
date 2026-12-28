@@ -18,6 +18,7 @@ import {
   peekCachedSentiment,
 } from '@/app/services/sentimentService';
 import { CastData, SentimentData } from '@/app/types';
+import { ErrorDisplay } from '@/app/components/common/ErrorDisplay';
 import { JsonLd } from '@/app/components/common/JsonLd';
 import { MovieDetailsClient } from './MovieDetailsClient';
 
@@ -28,7 +29,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id: imdbId } = await params;
 
-  if (!/^tt\d{7,8}$/.test(imdbId)) {
+  if (!/^tt\d{7,9}$/.test(imdbId)) {
     return {
       title: 'Movie Not Found',
       robots: { index: false, follow: false },
@@ -114,15 +115,26 @@ export default async function MoviePage({
   const { id: imdbId } = await params;
 
   // Validate IMDb ID format
-  if (!/^tt\d{7,8}$/.test(imdbId)) {
-    throw new Error('Invalid IMDb ID format');
+  if (!/^tt\d{7,9}$/.test(imdbId)) {
+    return (
+      <ErrorDisplay
+        title="Invalid Movie ID"
+        message="Invalid IMDb ID format. Expected an ID like tt0133093."
+      />
+    );
   }
 
   // Fetched once, synchronously. Measured latency: OMDb + YouTube
   // together land around 1-1.5s on a cold (uncached) request.
   const movieData = await getMovieById(imdbId);
   if (movieData.Response === 'False') {
-    throw new Error(movieData.Error || 'Movie not found');
+    console.warn(`[movie] failed to load ${imdbId}:`, movieData.Error);
+    return (
+      <ErrorDisplay
+        title="Movie Unavailable"
+        message={movieData.Error || 'Movie not found'}
+      />
+    );
   }
 
   const title = movieData.Title || '';
